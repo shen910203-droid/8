@@ -1,5 +1,5 @@
 // 命理本離線支援：每次先向網路拿最新版，沒訊號才用快取（生辰資料不經過這裡，存在 localStorage）
-const CACHE = 'mingli-v1.0';
+const CACHE = 'mingli-v1.1';
 const FILES = ['./', './index.html', './js/calc.js', './js/kb.js', './js/analysis.js', './js/app.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));

@@ -1,7 +1,7 @@
 /* 介面：生辰只存在這支手機的 localStorage（key: mingli_v1），不上傳任何地方 */
 (function () {
 'use strict';
-const APP_VERSION = 'v1.0';
+const APP_VERSION = 'v1.1';
 const KEY = 'mingli_v1';
 const { GAN, ZHI, WX, GAN_WX, ZHI_WX } = BZ;
 const $ = s => document.querySelector(s);
@@ -208,12 +208,15 @@ function renderSet() {
   <label>稱呼（可不填）</label><input name="name" value="${esc(p.name)}">
   <label>性別（決定大運順逆）</label><div class="seg"><label><input type="radio" name="gender" value="M" ${p.gender === 'M' ? 'checked' : ''}>男</label><label><input type="radio" name="gender" value="F" ${p.gender === 'F' ? 'checked' : ''}>女</label></div>
   <div class="row"><div><label>國曆日期</label><input type="date" name="date" value="${esc(p.date)}" required></div><div><label>時間（出生證明）</label><input type="time" name="time" value="${esc(p.time)}" required></div></div>
+  <div class="small" id="tHint" style="margin-top:6px"></div>
   <label>出生地（用來算真太陽時）</label><select name="place">${PLACES.map(([n, l]) => `<option value="${n}" ${n === p.place ? 'selected' : ''}>${n}（東經 ${l}）</option>`).join('')}<option value="自訂" ${isCustom ? 'selected' : ''}>自訂經度</option></select>
+  <details class="adv"${isCustom ? ' open' : ''}><summary>進階設定（不懂就不用動）</summary>
   <div class="row"><div><label>經度</label><input name="lon" type="number" step="0.01" value="${p.lon}"></div><div><label>時區（UTC+）</label><input name="tz" type="number" step="0.5" value="${p.tz}"></div></div>
   <label class="chk"><input type="checkbox" name="dst" ${p.dst ? 'checked' : ''}>出生時正在實施夏令時（會自動減 1 小時）</label>
   <label class="chk"><input type="checkbox" name="trueSolar" ${p.trueSolar ? 'checked' : ''}>使用真太陽時（建議開啟）</label>
   <label>子時算法</label><div class="seg"><label><input type="radio" name="ziMode" value="next" ${p.ziMode !== 'split' ? 'checked' : ''}>23:00 換日</label><label><input type="radio" name="ziMode" value="split" ${p.ziMode === 'split' ? 'checked' : ''}>分早晚子時</label></div>
   <p class="small">只影響 23:00–24:00 出生的人。23:00 換日是傳統子平的做法；分早晚子時是較晚出現的說法。</p>
+  </details>
   <button class="btn" type="submit">儲存並排盤</button>
   ${prof() ? '<button class="btn ghost" type="button" id="cancel">取消</button>' : ''}
   </form></div>`;
@@ -224,7 +227,15 @@ function renderSet() {
   h += `<div class="card"><p class="small">版本 ${APP_VERSION}</p><button class="btn ghost" id="forceUpd">強制更新（只清程式快取，不刪資料）</button></div>`;
   $('#main').innerHTML = h;
   const f = $('#f');
-  f.place.addEventListener('change', () => { const x = PLACES.find(v => v[0] === f.place.value); if (x) f.lon.value = x[1]; });
+  f.place.addEventListener('change', () => { const x = PLACES.find(v => v[0] === f.place.value); if (x) f.lon.value = x[1]; else f.querySelector('.adv').open = true; });
+  const hint = () => {
+    const v = f.time.value; if (!v) { $('#tHint').textContent = ''; return; }
+    const [hh, mm] = v.split(':').map(Number);
+    const part = hh < 6 ? '凌晨' : hh < 12 ? '上午' : hh === 12 ? '中午' : hh < 18 ? '下午' : '晚上';
+    const zi = Math.floor((hh + 1) / 2) % 12, from = (zi * 2 + 23) % 24;
+    $('#tHint').innerHTML = `＝ <b>${part} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}</b>（24 小時制），屬於<b>${ZHI[zi]}時</b>（${String(from).padStart(2, '0')}:00–${String((from + 2) % 24).padStart(2, '0')}:00）`;
+  };
+  f.time.addEventListener('input', hint); hint();
   f.addEventListener('submit', e => {
     e.preventDefault();
     const np = { name: f.name.value.trim(), gender: f.gender.value, date: f.date.value, time: f.time.value, place: f.place.value, lon: +f.lon.value, tz: +f.tz.value, dst: f.dst.checked, trueSolar: f.trueSolar.checked, ziMode: f.ziMode.value };
